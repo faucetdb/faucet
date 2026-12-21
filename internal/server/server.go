@@ -102,7 +102,7 @@ func (s *Server) setupRouter() {
 	r.Get("/readyz", s.handleReadyz)
 
 	// --- OpenAPI combined spec (no auth required) ---
-	r.Get("/openapi.json", handler.NewOpenAPIHandler(s.registry, s.store).ServeCombinedSpec)
+	r.Get("/openapi.json", handler.NewOpenAPIHandler(s.registry, s.store).WithBasePath(s.cfg.BasePath).ServeCombinedSpec)
 
 	// --- MCP Streamable HTTP endpoint (remote AI agent access) ---
 	// The admin UI also has a page at /mcp. Both share the path, so the SPA
@@ -192,7 +192,7 @@ func (s *Server) setupRouter() {
 			tableHandler := handler.NewTableHandler(s.registry, s.store)
 			schemaHandler := handler.NewSchemaHandler(s.registry, s.store)
 			procHandler := handler.NewProcHandler(s.registry)
-			openAPIHandler := handler.NewOpenAPIHandler(s.registry, s.store)
+			openAPIHandler := handler.NewOpenAPIHandler(s.registry, s.store).WithBasePath(s.cfg.BasePath)
 
 			// Schema introspection and DDL
 			r.Get("/_schema", schemaHandler.ListTables)

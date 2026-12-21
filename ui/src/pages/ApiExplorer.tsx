@@ -1,4 +1,4 @@
-import { appPath } from '../lib/basePath';
+import { appPath, logicalPath, resolveExplorerURL, isLocalExplorerURL } from '../lib/basePath';
 import { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CodeBlock, CodeSample } from '../components/CodeBlock';
@@ -484,7 +484,9 @@ export function ApiExplorer() {
     batch: useId('batch'), body: useId('body'), key: useId('key'),
   };
 
-  const { path } = splitUrl(url);
+  const { path: rawPath } = splitUrl(url);
+  let path = rawPath;
+  try { path = logicalPath(resolveExplorerURL(rawPath).pathname); } catch { /* incomplete input */ }
   const target = useMemo(() => parsePath(path), [path]);
   const service = services?.find((s) => s.name === target.service) || null;
   const knownService = !!service;
@@ -578,9 +580,9 @@ export function ApiExplorer() {
     let href = serverOrigin() + (url.trim() || '/');
     let pathname = splitUrl(url.trim()).path;
     try {
-      const u = new URL(url.trim() || '/', serverOrigin());
+      const u = resolveExplorerURL(url.trim() || '/');
       href = u.href;
-      pathname = u.pathname;
+      pathname = logicalPath(u.pathname);
     } catch {
       // keep the raw text
     }
@@ -682,12 +684,12 @@ export function ApiExplorer() {
     }
     let resolved: URL;
     try {
-      resolved = new URL(raw, serverOrigin());
+      resolved = resolveExplorerURL(raw);
     } catch {
       setUrlError('This is not a valid URL. Start the path with /api/v1/.');
       return;
     }
-    if (resolved.origin !== serverOrigin()) {
+    if (!isLocalExplorerURL(resolved)) {
       setUrlError('The explorer only sends requests to this Faucet server. Copy the curl command to call another host.');
       return;
     }
@@ -703,7 +705,7 @@ export function ApiExplorer() {
     }
     if (method === 'DELETE') {
       const scope = () => (param('filter') ? 'every row that matches the filter' : param('ids') ? `the rows with ids ${param('ids')}` : 'the matching rows');
-      const ok = await confirm({ ...deletePrompt(resolved.pathname, scope), danger: true });
+      const ok = await confirm({ ...deletePrompt(logicalPath(resolved.pathname), scope), danger: true });
       if (!ok) return;
     }
 
@@ -729,7 +731,7 @@ export function ApiExplorer() {
     try {
       let res: Response;
       try {
-        res = await fetch(sendPath, { method, headers, body: sendsBody ? body : undefined, signal: controller.signal });
+        res = await fetch(sendPath, { method, headers, body: sendsBody ? body : undefined, signal: controller.signal, redirect: 'error' });
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
         setResult({ kind: 'network', method, url: raw, ms: Math.round(performance.now() - started) });

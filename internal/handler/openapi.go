@@ -18,6 +18,7 @@ import (
 type OpenAPIHandler struct {
 	registry *connector.Registry
 	store    *config.Store
+	basePath string
 }
 
 // NewOpenAPIHandler creates a new OpenAPIHandler.
@@ -26,6 +27,12 @@ func NewOpenAPIHandler(registry *connector.Registry, store *config.Store) *OpenA
 		registry: registry,
 		store:    store,
 	}
+}
+
+// WithBasePath sets the externally mounted path for generated specifications.
+func (h *OpenAPIHandler) WithBasePath(prefix string) *OpenAPIHandler {
+	h.basePath = prefix
+	return h
 }
 
 // ServeCombinedSpec returns a combined OpenAPI spec covering all registered
@@ -107,6 +114,9 @@ func (h *OpenAPIHandler) ServeCombinedSpec(w http.ResponseWriter, r *http.Reques
 		},
 	}
 
+	if h.basePath != "" && h.basePath != "/" {
+		spec["servers"] = []map[string]string{{"url": h.basePath}}
+	}
 	writeJSON(w, http.StatusOK, spec)
 }
 
@@ -171,6 +181,9 @@ func (h *OpenAPIHandler) ServeServiceSpec(w http.ResponseWriter, r *http.Request
 		},
 	}
 
+	if h.basePath != "" && h.basePath != "/" {
+		spec["servers"] = []map[string]string{{"url": h.basePath}}
+	}
 	writeJSON(w, http.StatusOK, spec)
 }
 
