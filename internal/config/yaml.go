@@ -18,6 +18,7 @@ type YAMLConfig struct {
 
 // ServerConfig controls the HTTP server behavior.
 type ServerConfig struct {
+	BasePath        string     `yaml:"base_path,omitempty"`
 	Host            string     `yaml:"host"`
 	Port            int        `yaml:"port"`
 	MaxBodySize     string     `yaml:"max_body_size"`

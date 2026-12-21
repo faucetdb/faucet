@@ -1,3 +1,4 @@
+import { appPath } from '../lib/basePath';
 import { useState } from 'preact/hooks';
 import { ServiceRecord } from '../components/ConnectionForm';
 import { DatabaseEditorActions, DatabaseEditorBody, useDatabaseEditor } from '../components/DatabaseDrawer';
@@ -26,7 +27,7 @@ export function Setup({ onComplete }: { onComplete: (next?: string) => void }) {
     <div class="min-h-screen px-4 py-10 sm:py-14">
       <div class="max-w-[640px] mx-auto">
         <div class="flex items-center gap-2.5 mb-8">
-          <img src="/faucet-icon.svg" alt="" width="28" height="28" />
+          <img src={appPath('/faucet-icon.svg')} alt="" width="28" height="28" />
           <span class="text-lg font-semibold tracking-[-0.01em] text-fg">Faucet</span>
         </div>
 
@@ -80,7 +81,7 @@ function AdminStep({ onDone }: { onDone: () => void }) {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/v1/setup', {
+      const res = await fetch(appPath('/api/v1/setup'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: form.email, password: form.password }),

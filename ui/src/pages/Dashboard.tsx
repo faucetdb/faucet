@@ -1,3 +1,4 @@
+import { appPath } from '../lib/basePath';
 import { useEffect, useState } from 'preact/hooks';
 import { ServiceRecord } from '../components/ConnectionForm';
 import { CodeBlock } from '../components/CodeBlock';
@@ -119,7 +120,7 @@ export function Dashboard() {
             >
               {data.services.length === 0 ? (
                 <p class="px-5 py-6 text-sm text-fg-muted">
-                  Nothing connected yet. <a href="/services?add=1" class="link">Add a database</a> to get an API.
+                  Nothing connected yet. <a href={appPath('/services?add=1')} class="link">Add a database</a> to get an API.
                 </p>
               ) : (
                 <ul class="divide-y divide-line">
@@ -129,7 +130,7 @@ export function Dashboard() {
                       <li key={svc.name} class="flex items-center gap-3 px-5 py-3">
                         <DbLogo driver={svc.driver} size={28} />
                         <div class="min-w-0 flex-1">
-                          <a href={`/schema?service=${encodeURIComponent(svc.name)}`} class="text-sm font-medium font-mono text-fg hover:underline">{svc.name}</a>
+                          <a href={appPath(`/schema?service=${encodeURIComponent(svc.name)}`)} class="text-sm font-medium font-mono text-fg hover:underline">{svc.name}</a>
                           <p class="text-xs text-fg-muted truncate">
                             {engineForDriver(svc.driver).label}
                             {describeConnection(svc.driver, svc.connection) && ` on ${describeConnection(svc.driver, svc.connection)}`}

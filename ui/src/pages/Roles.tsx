@@ -1,3 +1,4 @@
+import { appPath } from '../lib/basePath';
 import { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ServiceRecord } from '../components/ConnectionForm';
@@ -474,12 +475,12 @@ export function Roles() {
                       {active === 0 ? (
                         <>
                           No active keys.{' '}
-                          <a class="link" href={`/api-keys?new=1&role=${role.id}`}>
+                          <a class="link" href={appPath(`/api-keys?new=1&role=${role.id}`)}>
                             Create a key with this role
                           </a>
                         </>
                       ) : (
-                        <a class="link" href="/api-keys">
+                        <a class="link" href={appPath('/api-keys')}>
                           Used by {plural(active, 'active key')}
                         </a>
                       )}

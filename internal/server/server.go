@@ -1,10 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
+	"html"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -29,6 +30,7 @@ import (
 
 // Config holds the HTTP server configuration.
 type Config struct {
+	BasePath        string
 	Host            string
 	Port            int
 	ShutdownTimeout time.Duration
@@ -55,6 +57,7 @@ func DefaultConfig() Config {
 type Server struct {
 	cfg        Config
 	router     chi.Router
+	handler    http.Handler
 	registry   *connector.Registry
 	store      *config.Store
 	authSvc    *service.AuthService
@@ -99,7 +102,7 @@ func (s *Server) setupRouter() {
 	r.Get("/readyz", s.handleReadyz)
 
 	// --- OpenAPI combined spec (no auth required) ---
-	r.Get("/openapi.json", handler.NewOpenAPIHandler(s.registry, s.store).ServeCombinedSpec)
+	r.Get("/openapi.json", handler.NewOpenAPIHandler(s.registry, s.store).WithBasePath(s.cfg.BasePath).ServeCombinedSpec)
 
 	// --- MCP Streamable HTTP endpoint (remote AI agent access) ---
 	// The admin UI also has a page at /mcp. Both share the path, so the SPA
@@ -189,7 +192,7 @@ func (s *Server) setupRouter() {
 			tableHandler := handler.NewTableHandler(s.registry, s.store)
 			schemaHandler := handler.NewSchemaHandler(s.registry, s.store)
 			procHandler := handler.NewProcHandler(s.registry)
-			openAPIHandler := handler.NewOpenAPIHandler(s.registry, s.store)
+			openAPIHandler := handler.NewOpenAPIHandler(s.registry, s.store).WithBasePath(s.cfg.BasePath)
 
 			// Schema introspection and DDL
 			r.Get("/_schema", schemaHandler.ListTables)
@@ -237,15 +240,14 @@ func (s *Server) setupRouter() {
 			})
 			// SPA fallback: serve index.html for all UI routes
 			spaHandler := func(w http.ResponseWriter, r *http.Request) {
-				f, err := distFS.Open("index.html")
+				data, err := fs.ReadFile(distFS, "index.html")
 				if err != nil {
 					http.Error(w, "UI not available", http.StatusNotFound)
 					return
 				}
-				defer f.Close()
-				stat, _ := f.Stat()
+				data = runtimeUIHTML(data, s.cfg.BasePath)
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
-				http.ServeContent(w, r, "index.html", stat.ModTime(), f.(io.ReadSeeker))
+				http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(data))
 			}
 			r.Get("/admin", spaHandler)
 			r.Get("/admin/*", spaHandler)
@@ -269,6 +271,7 @@ func (s *Server) setupRouter() {
 	}
 
 	s.router = r
+	s.handler = mountBasePath(s.cfg.BasePath, r)
 }
 
 // wantsHTML reports whether a request is a browser navigation rather than an
@@ -335,7 +338,7 @@ func (s *Server) ListenAndServe() error {
 
 	s.httpServer = &http.Server{
 		Addr:         addr,
-		Handler:      s.router,
+		Handler:      s.handler,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 60 * time.Second,
 		IdleTimeout:  120 * time.Second,
@@ -383,5 +386,22 @@ func (s *Server) Router() chi.Router {
 
 // ServeHTTP implements http.Handler, delegating to the router.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	s.router.ServeHTTP(w, r)
+	s.handler.ServeHTTP(w, r)
+}
+
+// runtimeUIHTML configures the embedded entry point without rebuilding assets.
+func runtimeUIHTML(data []byte, prefix string) []byte {
+	if prefix == "/" {
+		prefix = ""
+	}
+	prefix = html.EscapeString(prefix)
+	page := strings.ReplaceAll(string(data), `href="/`, `href="`+prefix+`/`)
+	page = strings.ReplaceAll(page, `src="/`, `src="`+prefix+`/`)
+	page = strings.ReplaceAll(page, `href="./`, `href="`+prefix+`/`)
+	page = strings.ReplaceAll(page, `src="./`, `src="`+prefix+`/`)
+	if prefix == "" {
+		return []byte(page)
+	}
+	page = strings.Replace(page, "<head>", `<head><meta name="faucet-base-path" content="`+prefix+`">`, 1)
+	return []byte(page)
 }

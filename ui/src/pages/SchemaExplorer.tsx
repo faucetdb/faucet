@@ -1,3 +1,4 @@
+import { appPath } from '../lib/basePath';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CodeBlock } from '../components/CodeBlock';
 import { ServiceRecord } from '../components/ConnectionForm';
@@ -1164,7 +1165,7 @@ function DataView({ service, table, endpoint }: { service: string; table: TableS
 
       <div class="px-5 pb-5 pt-1">
         <p class="text-sm text-fg-muted mb-2">
-          The same rows from the API. Set <span class="font-mono">FAUCET_API_KEY</span> to a key from the <a href="/api-keys" class="link">API keys</a> page.
+          The same rows from the API. Set <span class="font-mono">FAUCET_API_KEY</span> to a key from the <a href={appPath('/api-keys')} class="link">API keys</a> page.
         </p>
         <CodeBlock title="curl" code={curl} />
       </div>

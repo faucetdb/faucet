@@ -1,3 +1,4 @@
+import { appPath } from '../lib/basePath';
 import { ComponentChildren, JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, IconName } from './Icon';
@@ -50,7 +51,7 @@ export function ButtonLink({ href, variant = 'secondary', size = 'md', icon, chi
   href: string; variant?: ButtonVariant; size?: ButtonSize; icon?: IconName; children: ComponentChildren; class?: string; external?: boolean;
 }) {
   return (
-    <a href={href} class={buttonClass(variant, size, cls)} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+    <a href={appPath(href)} class={buttonClass(variant, size, cls)} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
       {icon && <Icon name={icon} size={size === 'sm' ? 14 : 16} />}
       {children}
     </a>

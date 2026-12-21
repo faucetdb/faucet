@@ -1,3 +1,4 @@
+import { appPath, logicalPath, resolveExplorerURL, isLocalExplorerURL } from '../lib/basePath';
 import { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CodeBlock, CodeSample } from '../components/CodeBlock';
@@ -418,11 +419,11 @@ function statusHint(status: number, auth: AuthMode, method: Method, customAuth: 
     case 401:
       if (customAuth) return 'Faucet did not accept the X-API-Key or Authorization header you added. Check its value, or remove it to send as your admin session.';
       return auth === 'key'
-        ? <>Faucet did not accept this API key. Check that you pasted all of it and that it has not been revoked on <a class="text-brand-fg hover:underline" href="/api-keys">API keys</a>.</>
+        ? <>Faucet did not accept this API key. Check that you pasted all of it and that it has not been revoked on <a class="text-brand-fg hover:underline" href={appPath('/api-keys')}>API keys</a>.</>
         : 'Your admin session has expired. Sign in again to keep exploring.';
     case 403:
       return auth === 'key' || customAuth
-        ? <>The key's role does not allow {method} here. Give the role access on <a class="text-brand-fg hover:underline" href="/roles">Roles</a>, or use a different key.</>
+        ? <>The key's role does not allow {method} here. Give the role access on <a class="text-brand-fg hover:underline" href={appPath('/roles')}>Roles</a>, or use a different key.</>
         : 'This database does not accept the request. If it is read-only, only GET requests are allowed.';
     case 404:
       return 'Check the database API name and the table name. Table names are case-sensitive on some databases.';
@@ -483,7 +484,9 @@ export function ApiExplorer() {
     batch: useId('batch'), body: useId('body'), key: useId('key'),
   };
 
-  const { path } = splitUrl(url);
+  const { path: rawPath } = splitUrl(url);
+  let path = rawPath;
+  try { path = logicalPath(resolveExplorerURL(rawPath).pathname); } catch { /* incomplete input */ }
   const target = useMemo(() => parsePath(path), [path]);
   const service = services?.find((s) => s.name === target.service) || null;
   const knownService = !!service;
@@ -577,9 +580,9 @@ export function ApiExplorer() {
     let href = serverOrigin() + (url.trim() || '/');
     let pathname = splitUrl(url.trim()).path;
     try {
-      const u = new URL(url.trim() || '/', serverOrigin());
+      const u = resolveExplorerURL(url.trim() || '/');
       href = u.href;
-      pathname = u.pathname;
+      pathname = logicalPath(u.pathname);
     } catch {
       // keep the raw text
     }
@@ -681,12 +684,12 @@ export function ApiExplorer() {
     }
     let resolved: URL;
     try {
-      resolved = new URL(raw, serverOrigin());
+      resolved = resolveExplorerURL(raw);
     } catch {
       setUrlError('This is not a valid URL. Start the path with /api/v1/.');
       return;
     }
-    if (resolved.origin !== serverOrigin()) {
+    if (!isLocalExplorerURL(resolved)) {
       setUrlError('The explorer only sends requests to this Faucet server. Copy the curl command to call another host.');
       return;
     }
@@ -702,7 +705,7 @@ export function ApiExplorer() {
     }
     if (method === 'DELETE') {
       const scope = () => (param('filter') ? 'every row that matches the filter' : param('ids') ? `the rows with ids ${param('ids')}` : 'the matching rows');
-      const ok = await confirm({ ...deletePrompt(resolved.pathname, scope), danger: true });
+      const ok = await confirm({ ...deletePrompt(logicalPath(resolved.pathname), scope), danger: true });
       if (!ok) return;
     }
 
@@ -728,7 +731,7 @@ export function ApiExplorer() {
     try {
       let res: Response;
       try {
-        res = await fetch(sendPath, { method, headers, body: sendsBody ? body : undefined, signal: controller.signal });
+        res = await fetch(sendPath, { method, headers, body: sendsBody ? body : undefined, signal: controller.signal, redirect: 'error' });
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
         setResult({ kind: 'network', method, url: raw, ms: Math.round(performance.now() - started) });
@@ -900,7 +903,7 @@ export function ApiExplorer() {
 
               {service?.read_only && method !== 'GET' && (
                 <Notice tone="warn" title="This database is read-only">
-                  Faucet rejects {method} requests to {service.name}. Turn off read-only on the <a class="text-brand-fg hover:underline" href="/services">Databases</a> page to allow writes.
+                  Faucet rejects {method} requests to {service.name}. Turn off read-only on the <a class="text-brand-fg hover:underline" href={appPath('/services')}>Databases</a> page to allow writes.
                 </Notice>
               )}
             </div>
@@ -1122,7 +1125,7 @@ export function ApiExplorer() {
                   label="API key"
                   htmlFor={ids.key}
                   error={keyError}
-                  hint={<>Kept in this tab only and never saved. Don't have one? <a class="text-brand-fg hover:underline" href="/api-keys">Create a key</a>.</>}
+                  hint={<>Kept in this tab only and never saved. Don't have one? <a class="text-brand-fg hover:underline" href={appPath('/api-keys')}>Create a key</a>.</>}
                 >
                   <PasswordInput
                     id={ids.key}
@@ -1209,7 +1212,7 @@ export function ApiExplorer() {
                 ? <>These endpoints need an admin session token, not an API key. Set <code class="font-mono">{ADMIN_TOKEN_ENV}</code> to the token that signing in with <code class="font-mono">POST /api/v1/system/admin/session</code> returns. Tokens expire, so apps should not rely on them.</>
                 : auth === 'key' && apiKey.trim() && !hasUserAuthHeader(extraHeaders)
                 ? 'Includes the API key you entered. Treat the copied code like a password.'
-                : <>Replace <code class="font-mono">YOUR_API_KEY</code> with a key from <a class="text-brand-fg hover:underline" href="/api-keys">API keys</a>. Admin session tokens expire, so apps should not use them.</>
+                : <>Replace <code class="font-mono">YOUR_API_KEY</code> with a key from <a class="text-brand-fg hover:underline" href={appPath('/api-keys')}>API keys</a>. Admin session tokens expire, so apps should not use them.</>
             }
             bodyClass="p-4 sm:p-5"
           >

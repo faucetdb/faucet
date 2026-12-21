@@ -1,3 +1,4 @@
+import { appPath } from '../lib/basePath';
 import { useState } from 'preact/hooks';
 import { Icon, IconName } from './Icon';
 import { DOCS_URL, GITHUB_URL, useHealth, useServerInfo } from '../lib/server';
@@ -64,7 +65,7 @@ export function Sidebar({ currentPath, isOpen, onClose, onLogout }: {
       aria-label="Main navigation"
     >
       <div class="flex items-center gap-2.5 px-4 h-14 shrink-0">
-        <img src="/faucet-icon.svg" alt="" width="24" height="24" />
+        <img src={appPath('/faucet-icon.svg')} alt="" width="24" height="24" />
         <span class="text-lg font-semibold tracking-[-0.01em] text-fg">Faucet</span>
         <button type="button" onClick={onClose} class="ml-auto lg:hidden p-1.5 rounded text-fg-muted hover:text-fg" aria-label="Close menu">
           <Icon name="x" size={18} />
@@ -81,7 +82,7 @@ export function Sidebar({ currentPath, isOpen, onClose, onLogout }: {
                 return (
                   <li key={item.path}>
                     <a
-                      href={item.path}
+                      href={appPath(item.path)}
                       aria-current={active ? 'page' : undefined}
                       class={`flex items-center gap-2.5 h-8 px-2.5 rounded-[6px] text-[13.5px] transition-colors ${
                         active ? 'bg-brand/10 text-fg font-medium' : 'text-fg-muted hover:text-fg hover:bg-panel-2'
@@ -99,11 +100,11 @@ export function Sidebar({ currentPath, isOpen, onClose, onLogout }: {
       </nav>
 
       <div class="border-t border-line px-2.5 py-2.5 flex flex-col gap-0.5">
-        <a href="/services" class="flex items-center gap-2.5 h-8 px-2.5 rounded-[6px] text-sm text-fg-muted hover:text-fg hover:bg-panel-2" title={down.length ? `Unreachable: ${down.join(', ')}` : undefined}>
+        <a href={appPath('/services')} class="flex items-center gap-2.5 h-8 px-2.5 rounded-[6px] text-sm text-fg-muted hover:text-fg hover:bg-panel-2" title={down.length ? `Unreachable: ${down.join(', ')}` : undefined}>
           <span class={`w-2 h-2 rounded-full ${healthColor}`} aria-hidden="true" />
           <span class="truncate">{healthText}</span>
         </a>
-        <a href="/settings" aria-current={isActive(currentPath, '/settings') ? 'page' : undefined}
+        <a href={appPath('/settings')} aria-current={isActive(currentPath, '/settings') ? 'page' : undefined}
           class={`flex items-center gap-2.5 h-8 px-2.5 rounded-[6px] text-sm ${isActive(currentPath, '/settings') ? 'bg-brand/10 text-fg font-medium' : 'text-fg-muted hover:text-fg hover:bg-panel-2'}`}>
           <Icon name="settings" size={16} />
           Settings

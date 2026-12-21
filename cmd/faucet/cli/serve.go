@@ -33,6 +33,7 @@ const banner = `
 
 func newServeCmd() *cobra.Command {
 	var (
+		basePath   string
 		port       int
 		host       string
 		noUI       bool
@@ -49,23 +50,29 @@ By default, the server starts in the background and returns control to your
 terminal so you can immediately run other faucet commands (db add, key create,
 etc.). Use --foreground for Docker, systemd, or other process managers.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			prefix, err := server.NormalizeBasePath(viper.GetString("server.base_path"))
+			if err != nil {
+				return err
+			}
 			// Dev mode implies foreground for live log viewing
 			if dev {
 				foreground = true
 			}
 			if foreground {
-				return runServe(viper.GetString("server.host"), viper.GetInt("server.port"), noUI, dev)
+				return runServe(viper.GetString("server.host"), viper.GetInt("server.port"), noUI, dev, prefix)
 			}
-			return runServeDaemon(viper.GetString("server.host"), viper.GetInt("server.port"), noUI, dev)
+			return runServeDaemon(viper.GetString("server.host"), viper.GetInt("server.port"), noUI, dev, prefix)
 		},
 	}
 
+	cmd.Flags().StringVar(&basePath, "base-path", "/", "HTTP deployment base path")
 	cmd.Flags().IntVarP(&port, "port", "p", 8080, "HTTP listen port")
 	cmd.Flags().StringVar(&host, "host", "0.0.0.0", "HTTP listen host")
 	cmd.Flags().BoolVar(&noUI, "no-ui", false, "Disable the admin UI")
 	cmd.Flags().BoolVar(&dev, "dev", false, "Enable development mode (verbose logging, CORS *)")
 	cmd.Flags().BoolVar(&foreground, "foreground", false, "Run in foreground (for Docker, systemd, etc.)")
 
+	viper.BindPFlag("server.base_path", cmd.Flags().Lookup("base-path"))
 	viper.BindPFlag("server.port", cmd.Flags().Lookup("port"))
 	viper.BindPFlag("server.host", cmd.Flags().Lookup("host"))
 
@@ -73,7 +80,7 @@ etc.). Use --foreground for Docker, systemd, or other process managers.`,
 }
 
 // runServeDaemon starts the server as a background process and returns control to the terminal.
-func runServeDaemon(host string, port int, noUI, dev bool) error {
+func runServeDaemon(host string, port int, noUI, dev bool, prefix string) error {
 	// Check if server is already running
 	if pid, err := readPID(); err == nil {
 		if isProcessRunning(pid) {
@@ -94,7 +101,7 @@ func runServeDaemon(host string, port int, noUI, dev bool) error {
 	// Build args for child process in foreground mode
 	args := []string{"serve", "--foreground"}
 	args = append(args, "--host", host)
-	args = append(args, "-p", strconv.Itoa(port))
+	args = append(args, "-p", strconv.Itoa(port), "--base-path", prefix)
 	if noUI {
 		args = append(args, "--no-ui")
 	}
@@ -132,9 +139,9 @@ func runServeDaemon(host string, port int, noUI, dev bool) error {
 	pid := child.Process.Pid
 
 	// Wait for server to become healthy
-	healthAddr := fmt.Sprintf("http://127.0.0.1:%d/healthz", port)
+	healthAddr := fmt.Sprintf("http://127.0.0.1:%d%s/healthz", port, prefix)
 	if host != "0.0.0.0" && host != "" {
-		healthAddr = fmt.Sprintf("http://%s:%d/healthz", host, port)
+		healthAddr = fmt.Sprintf("http://%s:%d%s/healthz", host, port, prefix)
 	}
 
 	client := &http.Client{Timeout: 2 * time.Second}
@@ -159,14 +166,14 @@ func runServeDaemon(host string, port int, noUI, dev bool) error {
 	fmt.Printf("  Faucet %s | Database → API in seconds\n", versionString())
 	fmt.Printf("  Listening on http://%s:%d\n", host, port)
 	if !noUI {
-		fmt.Printf("  Admin UI:   http://%s:%d/\n", displayHost(host), port)
+		fmt.Printf("  Admin UI:   http://%s:%d%s/\n", displayHost(host), port, prefix)
 	}
-	fmt.Printf("  OpenAPI:    http://%s:%d/openapi.json\n", displayHost(host), port)
-	fmt.Printf("  MCP:        http://%s:%d/mcp\n", displayHost(host), port)
+	fmt.Printf("  OpenAPI:    http://%s:%d%s/openapi.json\n", displayHost(host), port, prefix)
+	fmt.Printf("  MCP:        http://%s:%d%s/mcp\n", displayHost(host), port, prefix)
 	fmt.Println()
 
 	// Check if setup is needed via the API
-	setupURL := fmt.Sprintf("http://127.0.0.1:%d/api/v1/setup", port)
+	setupURL := fmt.Sprintf("http://127.0.0.1:%d%s/api/v1/setup", port, prefix)
 	if resp, err := client.Get(setupURL); err == nil {
 		defer resp.Body.Close()
 		var setupStatus struct {
@@ -174,7 +181,7 @@ func runServeDaemon(host string, port int, noUI, dev bool) error {
 		}
 		if json.NewDecoder(resp.Body).Decode(&setupStatus) == nil && setupStatus.NeedsSetup {
 			fmt.Printf("  First run detected! Set up your admin account:\n")
-			fmt.Printf("    Web UI:  http://%s:%d/setup\n", displayHost(host), port)
+			fmt.Printf("    Web UI:  http://%s:%d%s/setup\n", displayHost(host), port, prefix)
 			fmt.Printf("    CLI:     faucet admin create --email admin@example.com --password changeme123\n")
 			fmt.Println()
 		}
@@ -190,7 +197,7 @@ func runServeDaemon(host string, port int, noUI, dev bool) error {
 }
 
 // runServe starts the server in the foreground (blocking mode).
-func runServe(host string, port int, noUI, dev bool) error {
+func runServe(host string, port int, noUI, dev bool, prefix string) error {
 	fmt.Print(banner)
 	fmt.Println()
 
@@ -355,6 +362,7 @@ func runServe(host string, port int, noUI, dev bool) error {
 
 	// 7. Build and start HTTP server
 	srvCfg := server.Config{
+		BasePath:        prefix,
 		Host:            host,
 		Port:            port,
 		ShutdownTimeout: 30 * 1e9, // 30s
@@ -369,15 +377,15 @@ func runServe(host string, port int, noUI, dev bool) error {
 	fmt.Printf("→ Faucet %s | Database → API in seconds\n", versionString())
 	fmt.Printf("→ Listening on http://%s:%d\n", host, port)
 	if !noUI {
-		fmt.Printf("→ Admin UI:   http://%s:%d/\n", displayHost(host), port)
+		fmt.Printf("→ Admin UI:   http://%s:%d%s/\n", displayHost(host), port, prefix)
 	}
-	fmt.Printf("→ OpenAPI:    http://%s:%d/openapi.json\n", displayHost(host), port)
-	fmt.Printf("→ MCP:        http://%s:%d/mcp\n", displayHost(host), port)
+	fmt.Printf("→ OpenAPI:    http://%s:%d%s/openapi.json\n", displayHost(host), port, prefix)
+	fmt.Printf("→ MCP:        http://%s:%d%s/mcp\n", displayHost(host), port, prefix)
 	fmt.Printf("→ Connected databases: %d\n", len(registry.ListServices()))
 	if !hasAdmin {
 		fmt.Println()
 		fmt.Printf("→ First run detected! Set up your admin account:\n")
-		fmt.Printf("→   Web UI:  http://%s:%d/setup\n", displayHost(host), port)
+		fmt.Printf("→   Web UI:  http://%s:%d%s/setup\n", displayHost(host), port, prefix)
 		fmt.Printf("→   CLI:     faucet admin create --email admin@example.com --password changeme123\n")
 		fmt.Printf("→   Env:     FAUCET_ADMIN_EMAIL=... FAUCET_ADMIN_PASSWORD=... faucet serve\n")
 	}

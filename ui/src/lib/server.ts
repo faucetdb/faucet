@@ -1,3 +1,4 @@
+import { appPath } from './basePath';
 import { useEffect, useState } from 'preact/hooks';
 import { apiFetch } from '../hooks/useApi';
 
@@ -40,7 +41,7 @@ export function useHealth(intervalMs = 30_000): { health: Health; checks: Record
     let alive = true;
     const check = async () => {
       try {
-        const res = await fetch('/readyz');
+        const res = await fetch(appPath('/readyz'));
         const body = await res.json().catch(() => ({}));
         if (alive) setState({ health: res.ok ? 'ok' : 'degraded', checks: body.checks || {} });
       } catch {
