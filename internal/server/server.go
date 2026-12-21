@@ -29,6 +29,7 @@ import (
 
 // Config holds the HTTP server configuration.
 type Config struct {
+	BasePath        string
 	Host            string
 	Port            int
 	ShutdownTimeout time.Duration
@@ -55,6 +56,7 @@ func DefaultConfig() Config {
 type Server struct {
 	cfg        Config
 	router     chi.Router
+	handler    http.Handler
 	registry   *connector.Registry
 	store      *config.Store
 	authSvc    *service.AuthService
@@ -269,6 +271,7 @@ func (s *Server) setupRouter() {
 	}
 
 	s.router = r
+	s.handler = mountBasePath(s.cfg.BasePath, r)
 }
 
 // wantsHTML reports whether a request is a browser navigation rather than an
@@ -335,7 +338,7 @@ func (s *Server) ListenAndServe() error {
 
 	s.httpServer = &http.Server{
 		Addr:         addr,
-		Handler:      s.router,
+		Handler:      s.handler,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 60 * time.Second,
 		IdleTimeout:  120 * time.Second,
@@ -383,5 +386,5 @@ func (s *Server) Router() chi.Router {
 
 // ServeHTTP implements http.Handler, delegating to the router.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	s.router.ServeHTTP(w, r)
+	s.handler.ServeHTTP(w, r)
 }

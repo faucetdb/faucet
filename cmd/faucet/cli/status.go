@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/faucetdb/faucet/internal/server"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -43,7 +44,11 @@ func runStatus() error {
 		host = "127.0.0.1"
 	}
 
-	healthAddr := fmt.Sprintf("http://%s:%d/healthz", host, port)
+	prefix, err := server.NormalizeBasePath(viper.GetString("server.base_path"))
+	if err != nil {
+		return err
+	}
+	healthAddr := fmt.Sprintf("http://%s:%d%s/healthz", host, port, prefix)
 	client := &http.Client{Timeout: 2 * time.Second}
 	resp, err := client.Get(healthAddr)
 
