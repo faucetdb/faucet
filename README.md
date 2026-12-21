@@ -538,3 +538,35 @@ Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for gui
 ## License
 
 [MIT](LICENSE) — free for commercial and personal use.
+
+## Deploying under a URL prefix
+
+Faucet defaults to the root URL. To share a reverse proxy with other applications, configure a deployment path at runtime:
+
+```sh
+faucet serve --foreground --base-path /faucet
+```
+
+Alternatively set `FAUCET_SERVER_BASE_PATH=/faucet` or configure `server.base_path` in faucet.yaml. A trailing slash is normalized; nested paths such as /tools/faucet are supported. The CLI flag takes precedence over environment and YAML settings. All HTTP endpoints, including health, readiness, REST, OpenAPI and MCP, move under the prefix. The proxy must preserve the prefix (do not use StripPrefix). Root URLs are not served in prefixed mode.
+
+Example Compose service, building this source checkout:
+
+```yaml
+services:
+  faucet:
+    build: .
+    environment:
+      FAUCET_SERVER_BASE_PATH: /faucet
+    volumes:
+      - faucet_data:/data
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.faucet.rule: "Path(`/faucet`) || PathPrefix(`/faucet/`)"
+      traefik.http.services.faucet.loadbalancer.server.port: "8080"
+volumes:
+  faucet_data:
+```
+
+Connect the service to your existing Traefik network and configure the appropriate host, entrypoint and TLS settings. Use the environment variable for Docker deployments so the built-in health check uses the same prefix. If overriding the prefix via command-line flags or YAML, override the container health check accordingly. For daemon status, use the same environment or YAML configuration as the running server.
+
+Endpoints: /faucet/ (UI), /faucet/healthz, /faucet/readyz, /faucet/openapi.json, /faucet/api/v1 and /faucet/mcp. For CLI OpenAPI generation, an explicit --base-url should include the deployment prefix.

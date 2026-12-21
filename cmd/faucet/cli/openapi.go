@@ -7,9 +7,11 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 
 	"github.com/faucetdb/faucet/internal/connector"
 	"github.com/faucetdb/faucet/internal/openapi"
+	"github.com/faucetdb/faucet/internal/server"
 )
 
 func newOpenAPICmd() *cobra.Command {
@@ -32,6 +34,13 @@ The spec includes all tables, columns, relationships, and supported operations.`
 			serviceName := ""
 			if len(args) > 0 {
 				serviceName = args[0]
+			}
+			if !cmd.Flags().Changed("base-url") {
+				prefix, err := server.NormalizeBasePath(viper.GetString("server.base_path"))
+				if err != nil {
+					return err
+				}
+				baseURL += prefix
 			}
 			return runOpenAPI(serviceName, all, outputFile, baseURL)
 		},

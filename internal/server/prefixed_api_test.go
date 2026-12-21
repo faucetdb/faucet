@@ -27,6 +27,9 @@ func TestPrefixedAPIAndMCP(t *testing.T) {
 		t.Fatalf("unexpected OpenAPI servers: %+v", spec.Servers)
 	}
 	assertStatus(t, env.do(t, http.MethodGet, "/openapi.json", nil, nil), http.StatusNotFound)
+	assertStatus(t, env.do(t, http.MethodGet, prefix+"/healthz", nil, nil), http.StatusOK)
+	assertStatus(t, env.do(t, http.MethodGet, prefix+"/readyz", nil, nil), http.StatusOK)
+	assertStatus(t, env.do(t, http.MethodGet, "/healthz", nil, nil), http.StatusNotFound)
 	assertStatus(t, env.do(t, http.MethodGet, prefix+"/api/v1/system/info", nil, nil), http.StatusUnauthorized)
 	for _, accept := range []string{"text/event-stream", "application/json, text/event-stream", ""} {
 		rr := env.do(t, http.MethodGet, prefix+"/mcp", nil, map[string]string{"Accept": accept})
