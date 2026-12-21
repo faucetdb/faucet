@@ -391,12 +391,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // runtimeUIHTML configures the embedded entry point without rebuilding assets.
 func runtimeUIHTML(data []byte, prefix string) []byte {
-	if prefix == "" || prefix == "/" {
-		return data
+	if prefix == "/" {
+		prefix = ""
 	}
 	prefix = html.EscapeString(prefix)
 	page := strings.ReplaceAll(string(data), `href="/`, `href="`+prefix+`/`)
 	page = strings.ReplaceAll(page, `src="/`, `src="`+prefix+`/`)
+	page = strings.ReplaceAll(page, `href="./`, `href="`+prefix+`/`)
+	page = strings.ReplaceAll(page, `src="./`, `src="`+prefix+`/`)
+	if prefix == "" {
+		return []byte(page)
+	}
 	page = strings.Replace(page, "<head>", `<head><meta name="faucet-base-path" content="`+prefix+`">`, 1)
 	return []byte(page)
 }
