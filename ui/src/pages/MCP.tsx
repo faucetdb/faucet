@@ -1,3 +1,4 @@
+import { appPath } from '../lib/basePath';
 import { useEffect, useState } from 'preact/hooks';
 import { CodeBlock, CodeSample } from '../components/CodeBlock';
 import { DbLogo } from '../components/DbLogo';
@@ -249,7 +250,7 @@ export function MCP() {
               hint={
                 <>
                   Only used to fill in the snippets below. It is not saved or sent anywhere. Keys are shown once, when you{' '}
-                  <a href="/api-keys" class="link">create one on the API keys page</a>.
+                  <a href={appPath('/api-keys')} class="link">create one on the API keys page</a>.
                 </>
               }
             >

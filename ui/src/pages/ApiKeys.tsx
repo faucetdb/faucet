@@ -1,3 +1,4 @@
+import { appPath } from '../lib/basePath';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { CodeBlock, CodeSample } from '../components/CodeBlock';
 import { ServiceRecord } from '../components/ConnectionForm';
@@ -307,7 +308,7 @@ export function ApiKeys() {
                         <dt class="text-fg-faint">Role</dt>
                         <dd class="text-fg">
                           {roleName ? (
-                            <a class="link" href="/roles">{roleName}</a>
+                            <a class="link" href={appPath('/roles')}>{roleName}</a>
                           ) : (
                             <span class="text-bad">Deleted role</span>
                           )}
@@ -508,9 +509,9 @@ function CreateKeyModal({ open, initialRoleId, roles, services, onClose, onCreat
             >
               <CodeBlock samples={snippets(created.api_key, sample)} />
             </div>
-            {!sample.allowed && <Notice tone="info">Edit the role on the <a class="link" href="/roles">Roles</a> page to give this key read access.</Notice>}
+            {!sample.allowed && <Notice tone="info">Edit the role on the <a class="link" href={appPath('/roles')}>Roles</a> page to give this key read access.</Notice>}
             <p class="text-sm text-fg-muted">
-              Using Claude Desktop, Cursor or another client? The <a class="link" href="/mcp">MCP page</a> has a config for each.
+              Using Claude Desktop, Cursor or another client? The <a class="link" href={appPath('/mcp')}>MCP page</a> has a config for each.
             </p>
           </div>
         </div>
@@ -578,7 +579,7 @@ function CreateKeyModal({ open, initialRoleId, roles, services, onClose, onCreat
               <span class="text-warn">This role is inactive, so the key will be refused until you turn the role on.</span>
             ) : (
               <>
-                Decides what the key can reach. <a class="link" href="/roles">Manage roles</a>
+                Decides what the key can reach. <a class="link" href={appPath('/roles')}>Manage roles</a>
               </>
             )
           }
