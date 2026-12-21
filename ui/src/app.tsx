@@ -1,3 +1,4 @@
+import { appPath, logicalPath } from './lib/basePath';
 import { useEffect, useState } from 'preact/hooks';
 import Router, { Route, route } from 'preact-router';
 import { Sidebar } from './components/Sidebar';
@@ -31,17 +32,18 @@ const TITLES: Record<string, string> = {
 
 /** Older docs and `faucet serve` linked to /admin; send those to the app root. */
 function normalizeLegacyPath() {
-  const { pathname, search } = window.location;
+  const { search } = window.location;
+  const pathname = logicalPath(window.location.pathname);
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     const rest = pathname.slice('/admin'.length) || '/';
-    window.history.replaceState(null, '', rest + search);
+    window.history.replaceState(null, '', appPath(rest) + search);
   }
 }
 
 export function App() {
   normalizeLegacyPath();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [currentPath, setCurrentPath] = useState(window.location.pathname + window.location.search);
+  const [currentPath, setCurrentPath] = useState(logicalPath(window.location.pathname) + window.location.search);
   const [authState, setAuthState] = useState<AuthState>('loading');
 
   useEffect(() => {
@@ -58,7 +60,7 @@ export function App() {
 
   async function checkAuth() {
     try {
-      const res = await fetch('/api/v1/setup');
+      const res = await fetch(appPath('/api/v1/setup'));
       if (res.ok && (await res.json()).needs_setup) {
         localStorage.removeItem('faucet_session');
         setAuthState('setup');
@@ -100,7 +102,7 @@ export function App() {
         <Setup
           onComplete={(next) => {
             setAuthState('authenticated');
-            route(next || '/', true);
+            route(appPath(next || '/'), true);
             setCurrentPath(next || '/');
           }}
         />
@@ -115,8 +117,8 @@ export function App() {
         <Login
           onLogin={() => {
             setAuthState('authenticated');
-            const here = window.location.pathname;
-            if (here === '/setup') route('/', true);
+            const here = logicalPath(window.location.pathname);
+            if (here === '/setup') route(appPath('/'), true);
           }}
         />
         <OverlayHost />
@@ -137,27 +139,27 @@ export function App() {
           <button type="button" class="p-2 rounded text-fg-muted hover:text-fg" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
             <Icon name="menu" size={18} />
           </button>
-          <img src="/faucet-icon.svg" alt="" width="20" height="20" />
+          <img src={appPath('/faucet-icon.svg')} alt="" width="20" height="20" />
           <span class="font-semibold text-fg">Faucet</span>
         </div>
         <main id="main" class="flex-1 px-4 py-6 sm:px-8 sm:py-8">
           <div class="max-w-[1120px] mx-auto">
             <Router
               onChange={(e: { url: string }) => {
-                setCurrentPath(e.url);
+                setCurrentPath(logicalPath(e.url));
                 setSidebarOpen(false);
                 window.scrollTo(0, 0);
               }}
             >
-              <Route path="/" component={Dashboard} />
-              <Route path="/services" component={Services} />
-              <Route path="/schema" component={SchemaExplorer} />
-              <Route path="/api-explorer" component={ApiExplorer} />
-              <Route path="/roles" component={Roles} />
-              <Route path="/api-keys" component={ApiKeys} />
-              <Route path="/settings" component={Settings} />
-              <Route path="/mcp" component={MCP} />
-              <Route path="/setup" component={GoHome} />
+              <Route path={appPath('/')} component={Dashboard} />
+              <Route path={appPath('/services')} component={Services} />
+              <Route path={appPath('/schema')} component={SchemaExplorer} />
+              <Route path={appPath('/api-explorer')} component={ApiExplorer} />
+              <Route path={appPath('/roles')} component={Roles} />
+              <Route path={appPath('/api-keys')} component={ApiKeys} />
+              <Route path={appPath('/settings')} component={Settings} />
+              <Route path={appPath('/mcp')} component={MCP} />
+              <Route path={appPath('/setup')} component={GoHome} />
               <Route default component={NotFound} />
             </Router>
           </div>
@@ -170,7 +172,7 @@ export function App() {
 
 function GoHome() {
   useEffect(() => {
-    route('/', true);
+    route(appPath('/'), true);
   }, []);
   return null;
 }
@@ -180,7 +182,7 @@ function NotFound() {
     <div class="py-16">
       <h1 class="text-xl font-semibold text-fg">This page doesn't exist</h1>
       <p class="text-fg-muted mt-1">
-        Go back to the <a href="/" class="link">overview</a>.
+        Go back to the <a href={appPath('/')} class="link">overview</a>.
       </p>
     </div>
   );

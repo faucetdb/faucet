@@ -1,10 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
+	"html"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -239,15 +240,14 @@ func (s *Server) setupRouter() {
 			})
 			// SPA fallback: serve index.html for all UI routes
 			spaHandler := func(w http.ResponseWriter, r *http.Request) {
-				f, err := distFS.Open("index.html")
+				data, err := fs.ReadFile(distFS, "index.html")
 				if err != nil {
 					http.Error(w, "UI not available", http.StatusNotFound)
 					return
 				}
-				defer f.Close()
-				stat, _ := f.Stat()
+				data = runtimeUIHTML(data, s.cfg.BasePath)
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
-				http.ServeContent(w, r, "index.html", stat.ModTime(), f.(io.ReadSeeker))
+				http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(data))
 			}
 			r.Get("/admin", spaHandler)
 			r.Get("/admin/*", spaHandler)
@@ -387,4 +387,16 @@ func (s *Server) Router() chi.Router {
 // ServeHTTP implements http.Handler, delegating to the router.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.handler.ServeHTTP(w, r)
+}
+
+// runtimeUIHTML configures the embedded entry point without rebuilding assets.
+func runtimeUIHTML(data []byte, prefix string) []byte {
+	if prefix == "" || prefix == "/" {
+		return data
+	}
+	prefix = html.EscapeString(prefix)
+	page := strings.ReplaceAll(string(data), `href="/`, `href="`+prefix+`/`)
+	page = strings.ReplaceAll(page, `src="/`, `src="`+prefix+`/`)
+	page = strings.Replace(page, "<head>", `<head><meta name="faucet-base-path" content="`+prefix+`">`, 1)
+	return []byte(page)
 }

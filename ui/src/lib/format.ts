@@ -1,3 +1,4 @@
+import { BASE_PATH } from './basePath';
 /** "3 minutes ago", "2 days ago", or a date for anything older than a month. */
 export function timeAgo(iso?: string | null): string {
   if (!iso) return 'Never';
@@ -27,7 +28,7 @@ export function plural(n: number, one: string, many = one + 's'): string {
 
 /** Origin the browser used to reach Faucet, for copy-paste snippets. */
 export function serverOrigin(): string {
-  return window.location.origin;
+  return window.location.origin + BASE_PATH;
 }
 
 /** Quote a value for a POSIX shell single-quoted string. */

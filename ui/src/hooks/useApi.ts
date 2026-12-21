@@ -1,3 +1,4 @@
+import { appPath } from '../lib/basePath';
 import { useState, useCallback } from 'preact/hooks';
 
 interface ApiOptions {
@@ -41,7 +42,7 @@ export async function apiFetch<T = any>(path: string, options: ApiOptions = {}):
 
   let response: Response;
   try {
-    response = await fetch(path, {
+    response = await fetch(appPath(path), {
       method,
       headers: {
         'Content-Type': 'application/json',

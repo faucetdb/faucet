@@ -1,3 +1,4 @@
+import { appPath } from '../lib/basePath';
 import { useState } from 'preact/hooks';
 import { Button, Field, Input, Notice, PasswordInput, useId } from '../components/ui';
 import { apiFetch, errorMessage } from '../hooks/useApi';
@@ -29,7 +30,7 @@ export function Login({ onLogin }: { onLogin: () => void }) {
   return (
     <div class="min-h-screen flex items-center justify-center px-4 py-12">
       <div class="w-full max-w-[360px]">
-        <img src="/faucet-icon.svg" alt="" width="36" height="36" class="mb-5" />
+        <img src={appPath('/faucet-icon.svg')} alt="" width="36" height="36" class="mb-5" />
         <h1 class="text-xl font-semibold tracking-[-0.01em] text-fg">Sign in to Faucet</h1>
         <p class="text-base text-fg-muted mt-1 mb-6">Use the admin account created during setup.</p>
 
